@@ -1,0 +1,52 @@
+{
+  "project_info": {
+    "project_number": "425321521080",
+    "project_id": "stayoss",
+    "storage_bucket": "stayoss.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:425321521080:android:24ccfa061ab3666aef794d",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8OyCZFAXOKcxblInTTQ6--THtwwgeb6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:425321521080:android:40b95ec95fdda4e5ef794d",
+        "android_client_info": {
+          "package_name": "com.example.stayos_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC8OyCZFAXOKcxblInTTQ6--THtwwgeb6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
+
+
+
+

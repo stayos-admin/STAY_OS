@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'select_semester_screen.dart';
+import 'white_tile.dart';
+
+class SelectBranchScreen extends StatelessWidget {
+  const SelectBranchScreen({super.key});
+
+  static const Color primaryBlue = Color(0xff0F2854);
+  static const Color pageBg = Color(0xffF6F7FB);
+
+  @override
+  Widget build(BuildContext context) {
+    final branches = ["CSE", "CSA", "CSD", "CSH", "ECE", "ECI"];
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      appBar: AppBar(
+        backgroundColor: primaryBlue,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          "Select Branch",
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: branches.map((b) {
+          return WhiteTile(
+            title: b,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SelectSemesterScreen(branch: b),
+                ),
+              );
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
+}

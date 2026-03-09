@@ -1,0 +1,782 @@
+
+  final subjects = [
+    // ===================== CSE Core =====================
+    // ===================== SEM 1 =====================
+    {
+      "name": "Calculus for Engineers",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Elements of Electrical Engineering",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Applied Sciences",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Computer Programming",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Electronics Devices and Circuits",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Health, Sports & Safety",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Environmental Studies",
+      "branches": ["CSE"],
+      "semesters": ["Sem 1"],
+    },
+    // ===================== SEM 2 =====================
+    {
+      "name": "Matrices, Transform Techniques and Differential Equations",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Digital Electronics",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Data Structures",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Application Programming",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Communication Skills",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Mechanics & Graphics",
+      "branches": ["CSE"],
+      "semesters": ["Sem 2"],
+    },
+    // ===================== SEM 3 =====================
+    {
+      "name": "Numerical Methods and Probability Theory",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Introduction to Object Oriented Programming",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Computer System Organisation",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Data Structures with Applications",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "IT Workshop – I",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Microprocessors & Interfacing",
+      "branches": ["CSE"],
+      "semesters": ["Sem 3"],
+    },
+    // ===================== SEM 4 =====================
+    {
+      "name": "Design and Analysis of Algorithms",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Software Engineering",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Operating Systems",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Design Principles of Programming Languages",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Discrete Maths and Graph Theory",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "IT Workshop – II",
+      "branches": ["CSE"],
+      "semesters": ["Sem 4"],
+    },
+    // ===================== SEM 5 =====================
+    {
+      "name": "Database Management Systems",
+      "branches": ["CSE"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Computer Networks",
+      "branches": ["CSE"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Theory of Computation",
+      "branches": ["CSE"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Open Course – I",
+      "branches": ["CSE"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Elective – I",
+      "branches": ["CSE"],
+      "semesters": ["Sem 5"],
+    },
+    // ===================== SEM 6 =====================
+    {
+      "name": "Compilers",
+      "branches": ["CSE"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Cryptography and Network Security",
+      "branches": ["CSE"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Open Course – II",
+      "branches": ["CSE"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Elective – II",
+      "branches": ["CSE"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Elective – III",
+      "branches": ["CSE"],
+      "semesters": ["Sem 6"],
+    },
+
+    // ===================== CSA (AI & ML) =====================
+    // ===================== SEM 1 =====================
+    {
+      "name": "Calculus for Data Science",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Conversational AI",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Computer Programming",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "AI, Ethics and Society",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Applied Electronics",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Environmental Studies",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Health, Sports and Safety",
+      "branches": ["CSA"],
+      "semesters": ["Sem 1"],
+    },
+    // ===================== SEM 2 =====================
+    {
+      "name": "Probability and Statistics",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Introduction to Linear Algebra",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Data Structures",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Application Programming",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Communication Skills",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "IT Workshop – I",
+      "branches": ["CSA"],
+      "semesters": ["Sem 2"],
+    }, // ===================== SEM 3 =====================
+    {
+      "name": "Introduction to Object Oriented Programming",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Data Structures with Applications",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Discrete Maths and Graph Theory",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Foundations of Computing",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Computer System Organization",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Introduction to Entrepreneurship",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "AI/ML Workshop – I",
+      "branches": ["CSA"],
+      "semesters": ["Sem 3"],
+    }, // ===================== SEM 4 =====================
+    {
+      "name": "Machine Learning",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Design and Analysis of Algorithms",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Software Engineering",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Operating Systems",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Database Management Systems",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Data Handling and Visualization",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "AI/ML Workshop – II",
+      "branches": ["CSA"],
+      "semesters": ["Sem 4"],
+    },
+    // ===================== SEM 5 =====================
+    {
+      "name": "Artificial Intelligence",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Natural Language Processing",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Computer Vision Techniques",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Computer Networks",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Open Course – I",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Mini Project – I",
+      "branches": ["CSA"],
+      "semesters": ["Sem 5"],
+    }, // ===================== SEM 6 =====================
+    {
+      "name": "Reinforcement Learning",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Neural Networks and Deep Learning",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Parallel and Distributed Computing",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Optimization Techniques in ML",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Open Course – II",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Mini Project – II",
+      "branches": ["CSA"],
+      "semesters": ["Sem 6"],
+    },
+    // ===================== CSD (Data Science & Analytics) =====================
+    // ===================== SEM 1 =====================
+    {
+      "name": "Calculus for Data Science",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Introduction to Data and Analytics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Professional Ethics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Computer Programming",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Communication Skills",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Health, Sports & Safety",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Environmental Studies",
+      "branches": ["CSD"],
+      "semesters": ["Sem 1"],
+    },
+    // ===================== SEM 2 =====================
+    {
+      "name": "Introduction to Linear Algebra",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Probability and Statistics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Data Structures",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Web Programming",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Applied Electronics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Introduction to Entrepreneurship",
+      "branches": ["CSD"],
+      "semesters": ["Sem 2"],
+    },
+    // ===================== SEM 3 =====================
+    {
+      "name": "Advanced Probability and Statistics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Introduction to Object Oriented Programming",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Discrete Maths and Graph Theory",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Data Structures with Applications",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Tools and Practices for Data Science – I",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Data Handling and Visualization",
+      "branches": ["CSD"],
+      "semesters": ["Sem 3"],
+    },
+    // ===================== SEM 4 =====================
+    {
+      "name": "Design and Analysis of Algorithms",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Operating Systems",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Sensor Data Analytics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Foundations of Computing",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Web Analytics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Tools and Practices for Data Science – II",
+      "branches": ["CSD"],
+      "semesters": ["Sem 4"],
+    },
+    // ===================== SEM 5 =====================
+    {
+      "name": "Machine Learning",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Data Privacy and Security",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Database Management Systems",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Artificial Intelligence",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Computer Networks",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Tools and Practices for Data Science – III",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Mini Project – I",
+      "branches": ["CSD"],
+      "semesters": ["Sem 5"],
+    },
+    // ===================== SEM 6 =====================
+    {
+      "name": "Computer Vision and Deep Learning",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Big Data Analytics",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Data Mining and Warehousing",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Design Thinking",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Open Course – I",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Mini Project – II",
+      "branches": ["CSD"],
+      "semesters": ["Sem 6"],
+    },
+
+    // ===================== CSH (HCI & Gaming) =====================
+    // ===================== SEM 1 =====================
+    {
+      "name": "Calculus for Engineers",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Introduction to Gaming",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Computer Programming",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Mechanics & Graphics",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Health, Sports & Safety",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Communication Skills",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    {
+      "name": "Introduction to HCI",
+      "branches": ["CSH"],
+      "semesters": ["Sem 1"],
+    },
+    // ===================== SEM 2 =====================
+    {
+      "name": "Matrices, Transform Techniques and Differential Equations",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Applied Physics for Gaming",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Data Structures",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Application Programming",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Game Development Design Thinking",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Environmental Studies",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    {
+      "name": "Applied Electronics",
+      "branches": ["CSH"],
+      "semesters": ["Sem 2"],
+    },
+    // ===================== SEM 3 =====================
+    {
+      "name": "Discrete Maths & Graph Theory",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Gamification for Learning",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Introduction to Object Oriented Programming",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Computer Architecture and Organization",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "Data Structures with Applications",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    {
+      "name": "IT Workshop – I",
+      "branches": ["CSH"],
+      "semesters": ["Sem 3"],
+    },
+    // ===================== SEM 4 =====================
+    {
+      "name": "Design & Analysis of Algorithms",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Operating Systems",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Human Computer Interaction",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Software Engineering and Game Testing",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "Numerical Methods and Probability Theory",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    {
+      "name": "IT Workshop – II",
+      "branches": ["CSH"],
+      "semesters": ["Sem 4"],
+    },
+    // ===================== SEM 5 =====================
+    {
+      "name": "Computer Networks",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Computer Graphics",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Theory of Computation",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "UI and UX Design",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Database Management Systems",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    {
+      "name": "Open Course – I",
+      "branches": ["CSH"],
+      "semesters": ["Sem 5"],
+    },
+    // ===================== SEM 6 =====================
+    {
+      "name": "Augmented & Virtual Reality",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Computer Vision Techniques",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "GPU Computing",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "2D & 3D Game Development",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Open Course – II",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+    {
+      "name": "Mini Project",
+      "branches": ["CSH"],
+      "semesters": ["Sem 6"],
+    },
+  ];
+
+  

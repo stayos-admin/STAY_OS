@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'select_year_screen.dart';
+import 'white_tile.dart';
+
+class SelectSubjectScreen extends StatelessWidget {
+  final String branch;
+  final String semester;
+
+  const SelectSubjectScreen({
+    super.key,
+    required this.branch,
+    required this.semester,
+  });
+
+  static const Color primaryBlue = Color(0xff0F2854);
+  static const Color pageBg = Color(0xffF6F7FB);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: pageBg,
+      appBar: AppBar(
+        backgroundColor: primaryBlue,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          "Select Subject",
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance
+            .collection('global_pyqs')
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final docs = snapshot.data!.docs;
+
+          final subjects = docs.where((doc) {
+            final data = doc.data() as Map<String, dynamic>;
+            final branches = data['branches'];
+
+            if (branches == null) return false;
+            if (!branches.containsKey(branch)) return false;
+
+            final branchData = branches[branch];
+
+            // 🔥 FIX IS HERE
+            if (branchData is List) {
+              return branchData.contains(semester);
+            }
+
+            return false;
+          }).toList();
+
+          if (subjects.isEmpty) {
+            return const Center(
+              child: Text(
+                "No subjects available",
+                style: TextStyle(color: Colors.grey),
+              ),
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: subjects.map((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final subjectName = data['subject'];
+
+              return WhiteTile(
+                title: subjectName,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          SelectYearScreen(subject: subjectName),
+                    ),
+                  );
+                },
+              );
+            }).toList(),
+          );
+        },
+      ),
+    );
+  }
+}

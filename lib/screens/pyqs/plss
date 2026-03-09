@@ -1,0 +1,225 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../services/auth_service.dart';
+import '../../utils/cloudinary_upload.dart';
+
+class PyqListScreen extends StatelessWidget {
+  final String subject;
+  final String subjectKey;
+  final String year;
+
+  const PyqListScreen({
+    super.key,
+    required this.subject,
+    required this.subjectKey,
+    required this.year,
+  });
+
+  static const Color primaryBlue = Color(0xff0F2854);
+  static const Color pageBg = Color(0xffF6F7FB);
+
+  // ===================== OPEN PDF =====================
+  Future<void> _openPdf(String url, BuildContext context) async {
+    final uri = Uri.parse(url);
+
+    if (!await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Could not open PDF")),
+      );
+    }
+  }
+
+  // ===================== UPLOAD =====================
+  Future<void> _upload(BuildContext context) async {
+    try {
+      final user = AuthService.currentUser;
+
+      if (user == null) {
+        _msg(context, "Please login again");
+        return;
+      }
+
+      final String role = user['role'].toString().toLowerCase();
+      final String mobile = user['mobile'];
+
+      // 📛 Ask paper name
+      final nameCtrl = TextEditingController();
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text("Name this paper"),
+          content: TextField(
+            controller: nameCtrl,
+            decoration: const InputDecoration(
+              hintText: "Eg: End-Sem 2023",
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isNotEmpty) {
+                  Navigator.pop(context, true);
+                }
+              },
+              child: const Text("Next"),
+            ),
+          ],
+        ),
+      );
+
+      if (ok != true) return;
+
+      // 📄 Pick PDF
+      const pdfType = XTypeGroup(
+        label: 'PDF',
+        extensions: ['pdf'],
+      );
+
+      final XFile? file =
+          await openFile(acceptedTypeGroups: [pdfType]);
+      if (file == null) return;
+
+      _msg(context, "Uploading…");
+
+      // ☁️ Upload to Cloudinary
+      final String? pdfUrl =
+          await uploadPdfToCloudinary(File(file.path));
+
+      if (pdfUrl == null) {
+        _msg(context, "Upload failed");
+        return;
+      }
+
+      // 🗄️ Firestore write
+      if (['admin', 'warden', 'guard', 'pyqhandler'].contains(role)) {
+        await FirebaseFirestore.instance
+            .collection('global_pyqs')
+            .doc(subjectKey)
+            .collection('years')
+            .doc(year)
+            .collection('files')
+            .add({
+          'name': nameCtrl.text.trim(),
+          'pdfUrl': pdfUrl,
+          'uploadedBy': mobile,
+          'approved': true,
+          'uploadedAt': FieldValue.serverTimestamp(),
+        });
+
+        _msg(context, "Uploaded successfully");
+      } else {
+        await FirebaseFirestore.instance
+            .collection('pyq_pending')
+            .add({
+          'subject': subject,
+          'subjectKey': subjectKey,
+          'year': year,
+          'name': nameCtrl.text.trim(),
+          'pdfUrl': pdfUrl,
+          'uploadedBy': mobile,
+          'uploadedAt': FieldValue.serverTimestamp(),
+        });
+
+        _msg(context, "Sent for approval");
+      }
+    } catch (e) {
+      _msg(context, "Error: $e");
+    }
+  }
+
+  void _msg(BuildContext context, String text) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // ===================== UI =====================
+  @override
+  Widget build(BuildContext context) {
+    final stream = FirebaseFirestore.instance
+        .collection('global_pyqs')
+        .doc(subjectKey)
+        .collection('years')
+        .doc(year)
+        .collection('files')
+        .orderBy('uploadedAt', descending: true)
+        .snapshots();
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      appBar: AppBar(
+        backgroundColor: primaryBlue,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          "$subject • $year",
+          style: const TextStyle(color: Colors.white),
+        ),
+      ),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: stream,
+        builder: (context, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snap.hasData || snap.data!.docs.isEmpty) {
+            return const Center(
+              child: Text(
+                "No PYQs uploaded yet",
+                style: TextStyle(color: Colors.grey),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: snap.data!.docs.length,
+            itemBuilder: (context, index) {
+              final data =
+                  snap.data!.docs[index].data()
+                      as Map<String, dynamic>;
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                elevation: 2,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.picture_as_pdf,
+                    color: Colors.red,
+                  ),
+                  title: Text(data['name'] ?? "Unnamed"),
+                  subtitle: Text(
+                    "By: ${data['uploadedBy'] ?? ''}",
+                  ),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () {
+                    final pdfUrl = data['pdfUrl'];
+                    if (pdfUrl != null) {
+                      _openPdf(pdfUrl, context);
+                    }
+                  },
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: primaryBlue,
+        onPressed: () => _upload(context),
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+  }
+}

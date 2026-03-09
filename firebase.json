@@ -1,0 +1,40 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "stayoss",
+          "appId": "1:425321521080:android:40b95ec95fdda4e5ef794d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "stayoss",
+          "configurations": {
+            "android": "1:425321521080:android:40b95ec95fdda4e5ef794d",
+            "ios": "1:425321521080:ios:c9d3f5a4c791cc26ef794d",
+            "macos": "1:425321521080:ios:c9d3f5a4c791cc26ef794d",
+            "web": "1:425321521080:web:4cb626a64799a1d5ef794d",
+            "windows": "1:425321521080:web:e4cc93107123db1cef794d"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+     
+    }
+  ]
+}

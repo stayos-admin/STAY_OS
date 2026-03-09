@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'select_semester_screen.dart';
+import 'white_tile.dart';
+
+class SelectBranchScreen extends StatefulWidget {
+  const SelectBranchScreen({super.key});
+
+  @override
+  State<SelectBranchScreen> createState() => _SelectBranchScreenState();
+}
+
+class _SelectBranchScreenState extends State<SelectBranchScreen> {
+
+  final TextEditingController searchController = TextEditingController();
+
+  List<String> subjects = [];
+  List<String> suggestions = [];
+
+  final branches = ["CSE", "CSA", "CSD", "CSH", "ECE", "ECI"];
+
+  /// SUBJECT SHORTCODES
+ final Map<String, String> subjectAcronyms = {
+  // Common / Core Technical
+  "dmgt": "Discrete Maths and Graph Theory",
+  "dsa": "Data Structures with Applications",
+  "ds": "Data Structures",
+  "os": "Operating Systems",
+  "dbms": "Database Management Systems",
+  "cn": "Computer Networks",
+  "toc": "Theory of Computation",
+  "cso": "Computer System Organisation",
+  "daa": "Design and Analysis of Algorithms",
+  "se": "Software Engineering",
+  "nlp": "Natural Language Processing",
+  "cv": "Computer Vision Techniques",
+  "dppl": "Design Principles of Programming Languages",
+  "ml": "Machine Learning",
+  "ai": "Artificial Intelligence",
+  "eee": "Elements of Electrical Engineering",
+  "edc": "Electronics Devices and Circuits",
+  "oop": "Introduction to Object Oriented Programming",
+  "coa": "Computer System Organization",
+  "mp": "Microprocessors & Interfacing",
+  "cns": "Cryptography and Network Security",
+  "de": "Digital Electronics",
+
+  // Specialized / New Tech
+  "nndl": "Neural Networks and Deep Learning",
+  "rl": "Reinforcement Learning",
+  "otml": "Optimization Techniques in ML",
+  "pdc": "Parallel and Distributed Computing",
+  "avr": "Augmented & Virtual Reality",
+  "hci": "Human Computer Interaction",
+  "dhv": "Data Handling and Visualization",
+  "bda": "Big Data Analytics",
+  "dmw": "Data Mining and Warehousing",
+  "gpu": "GPU Computing",
+
+  // Mathematics & Science
+  "calc": "Calculus for Engineers",
+  "cds": "Calculus for Data Science",
+  "ps": "Probability and Statistics",
+  "la": "Introduction to Linear Algebra",
+  "nmpt": "Numerical Methods and Probability Theory",
+  "mtde": "Matrices, Transform Techniques and Differential Equations",
+
+  // First Year / General
+  "cp": "Computer Programming",
+  "ap": "Application Programming",
+  "evs": "Environmental Studies",
+  "cs": "Communication Skills",
+  "ee": "Applied Electronics",
+  "m&g": "Mechanics & Graphics",
+};
+
+  @override
+  void initState() {
+    super.initState();
+    loadSubjects();
+  }
+
+  /// LOAD SUBJECTS FROM FIRESTORE
+  Future<void> loadSubjects() async {
+
+    final snap = await FirebaseFirestore.instance
+        .collection('global_pyqs')
+        .get();
+
+    subjects = snap.docs
+        .map((doc) => doc['subject'].toString())
+        .toList();
+
+    suggestions = subjects;
+
+    setState(() {});
+  }
+
+  /// FILTER SUBJECTS WHILE TYPING
+  void onSearch(String value) {
+
+    final query = value.toLowerCase().trim();
+
+    if (query.isEmpty) {
+      suggestions = [];
+    } else {
+
+      final List<String> results = [];
+
+      /// MATCH SHORTCODES (dmgt, os, dbms)
+      subjectAcronyms.forEach((short, full) {
+        if (short.startsWith(query) ||
+            full.toLowerCase().contains(query)) {
+          results.add(full);
+        }
+      });
+
+      /// MATCH FULL SUBJECT NAMES
+      results.addAll(
+        subjects.where((subject) =>
+            subject.toLowerCase().contains(query)),
+      );
+
+      suggestions = results.toSet().toList();
+    }
+
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return Column(
+      children: [
+
+        /// SEARCH BAR
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: TextField(
+            controller: searchController,
+            onChanged: onSearch,
+            decoration: InputDecoration(
+              hintText: "Search subject (ex: dmgt, os, dbms)",
+              prefixIcon: const Icon(Icons.search),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+
+        /// SUGGESTIONS LIST
+        if (searchController.text.isNotEmpty)
+          Expanded(
+            child: ListView.builder(
+              itemCount: suggestions.length,
+              itemBuilder: (context, index) {
+
+                final subject = suggestions[index];
+
+                return ListTile(
+                  leading: const Icon(Icons.menu_book),
+                  title: Text(subject),
+                  onTap: () {
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SelectSemesterScreen(
+                          branch: "CSE",
+                        ),
+                      ),
+                    );
+
+                  },
+                );
+              },
+            ),
+          )
+
+        else
+
+          /// BRANCH LIST
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: branches.map((b) {
+
+                return WhiteTile(
+                  title: b,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SelectSemesterScreen(branch: b),
+                      ),
+                    );
+                  },
+                );
+
+              }).toList(),
+            ),
+          ),
+
+      ],
+    );
+  }
+}

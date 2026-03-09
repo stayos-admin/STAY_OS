@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../home/home_screen.dart';
+import '../auth/login_screen.dart';
+import '../warden/warden_dashboard_screen.dart';
+import '../mess_coordinator/mess_coordinator_dashboard_screen.dart';
+import '../accountant/accountant_dashboard_screen.dart';
+
+import '../../services/auth_service.dart';
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+
+  @override
+  void initState() {
+    super.initState();
+    checkLogin();
+  }
+
+  Future<void> checkLogin() async {
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    /// NOT LOGGED IN
+    if (user == null) {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+
+      return;
+    }
+
+    /// LOAD USER DATA
+    await AuthService.loadUser();
+
+    final role = AuthService.currentRole;
+
+    /// STUDENT
+    if (role == "student" || role == "pyqHandler") {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+
+    }
+
+    /// WARDEN
+    else if (role == "warden") {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const WardenDashboardScreen()),
+      );
+
+    }
+
+    /// MESS COORDINATOR
+    else if (role == "mess_coordinator") {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const MessCoordinatorDashboardScreen(),
+        ),
+      );
+
+    }
+
+    /// ACCOUNTANT
+    else if (role == "accountant") {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const AccountantDashboardScreen(),
+        ),
+      );
+
+    }
+
+    /// FALLBACK
+    else {
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+}

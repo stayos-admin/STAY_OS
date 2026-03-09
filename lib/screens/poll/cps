@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import '../../services/poll_service.dart';
+
+class CreatePollScreen extends StatefulWidget {
+  const CreatePollScreen({super.key});
+
+  @override
+  State<CreatePollScreen> createState() =>
+      _CreatePollScreenState();
+}
+
+class _CreatePollScreenState extends State<CreatePollScreen> {
+
+  final TextEditingController questionController =
+      TextEditingController();
+
+  final List<TextEditingController> options = [
+    TextEditingController(),
+    TextEditingController(),
+  ];
+
+  final PollService _service = PollService();
+
+  bool isLoading = false;
+
+  Future<void> _createPoll() async {
+    if (questionController.text.isEmpty) return;
+
+    setState(() => isLoading = true);
+
+    await _service.createPoll(
+      questionController.text,
+      options.map((e) => e.text).toList(),
+    );
+
+    setState(() => isLoading = false);
+
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Create Poll"),
+        backgroundColor: const Color(0xff0F2854),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+
+            TextField(
+              controller: questionController,
+              decoration: const InputDecoration(
+                labelText: "Question",
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            ...options.map((c) =>
+                Padding(
+                  padding:
+                      const EdgeInsets.only(bottom: 12),
+                  child: TextField(
+                    controller: c,
+                    decoration:
+                        const InputDecoration(
+                      labelText: "Option",
+                    ),
+                  ),
+                )),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed:
+                  isLoading ? null : _createPoll,
+              child: isLoading
+                  ? const CircularProgressIndicator(
+                      color: Colors.white)
+                  : const Text("Create"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,49 @@
+import 'package:flutter/material.dart';
+import 'pyq_list_screen.dart';
+import 'white_tile.dart';
+
+class SelectYearScreen extends StatelessWidget {
+  final String subject;
+  const SelectYearScreen({super.key, required this.subject});
+
+  static const Color primaryBlue = Color(0xff0F2854);
+  static const Color pageBg = Color(0xffF6F7FB);
+
+  @override
+  Widget build(BuildContext context) {
+    final years = ["2024", "2023", "2022", "2021", "2020"];
+
+    return Scaffold(
+      backgroundColor: pageBg,
+      appBar: AppBar(
+        backgroundColor: primaryBlue,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text(
+          subject,
+          style: const TextStyle(color: Colors.white),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: years.map((y) {
+          return WhiteTile(
+            title: y,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PyqListScreen(
+  subject: subject,
+  subjectKey: subject.toLowerCase().replaceAll(' ', '_'),
+  year: y,
+),
+
+                ),
+              );
+            },
+          );
+        }).toList(),
+      ),
+    );
+  }
+}

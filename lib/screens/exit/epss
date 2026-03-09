@@ -1,0 +1,477 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
+import '../../services/auth_service.dart';
+import 'gate_pass_history_screen.dart';
+
+class ExitPassScreen extends StatefulWidget {
+  const ExitPassScreen({super.key});
+
+  @override
+  State<ExitPassScreen> createState() => _ExitPassScreenState();
+}
+
+class _ExitPassScreenState extends State<ExitPassScreen> {
+  bool isRegular = true;
+  String selectedReason = "";
+  DateTime? selectedDate;
+  bool isLoading = false;
+
+  final TextEditingController customReasonController = TextEditingController();
+
+  final Color primaryBlue = const Color(0xFF142B55);
+  final Color lightGrey = const Color(0xFFF4F5F7);
+
+  /// DATE PICKER
+  Future<void> pickDate() async {
+    DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2035),
+    );
+
+    if (picked != null) {
+      setState(() {
+        selectedDate = picked;
+      });
+    }
+  }
+
+  /// REASON CHIP
+  Widget reasonChip(String text) {
+    bool isSelected = selectedReason == text;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          selectedReason = text;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        margin: const EdgeInsets.only(right: 10, bottom: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? primaryBlue : Colors.white,
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: primaryBlue.withOpacity(0.4)),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: isSelected ? Colors.white : primaryBlue,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// SUBMIT EXIT
+  Future<void> submitExitPass() async {
+    final user = AuthService.currentUser;
+    if (user == null) return;
+
+    final mobile = user['mobile'];
+    final name = user['name'];
+    final room = user['roomNo']; // Corrected field name
+
+    /// BLOCK IF ALREADY OUT
+    final existing = await FirebaseFirestore.instance
+        .collection("exit_passes")
+        .where("studentMobile", isEqualTo: mobile)
+        .where("status", isEqualTo: "out")
+        .get();
+
+    if (existing.docs.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("You are already OUT")),
+      );
+      return;
+    }
+
+    String reasonText = selectedReason;
+    if (selectedReason == "Custom Reason") {
+      reasonText = customReasonController.text.trim();
+    }
+
+    if (reasonText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please enter reason")),
+      );
+      return;
+    }
+
+    if (!isRegular && selectedDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please select return date")),
+      );
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    /// SAVE EXIT
+    await FirebaseFirestore.instance.collection("exit_passes").add({
+      "studentName": name,
+      "roomNo": room,
+      "studentMobile": mobile,
+      "reason": reasonText,
+      "type": isRegular ? "regular" : "long",
+      "status": isRegular ? "out" : "pending",
+      "exitTime": isRegular ? FieldValue.serverTimestamp() : null, // Matches DB
+      "entryTime": null,
+      "expectedReturnDate":
+          selectedDate != null ? selectedDate!.toIso8601String() : null,
+    });
+
+    /// SEND NOTIFICATION TO GUARD
+    await FirebaseFirestore.instance.collection("notifications").add({
+      "title": isRegular ? "Student Exit" : "Long Exit Approval Request",
+      "message": isRegular
+          ? "$name (Room $room) went OUT"
+          : "$name (Room $room) requested LONG EXIT\nReason: $reasonText",
+      "type": "exit",
+      "targetRole": "guard",
+      "isRead": false,
+      "timestamp": FieldValue.serverTimestamp(),
+    });
+
+    setState(() {
+      selectedReason = "";
+      customReasonController.clear();
+      selectedDate = null;
+      isLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Exit recorded")),
+    );
+  }
+
+  /// CONFIRM RETURN
+  Future<void> confirmReturn() async {
+    bool confirm = await showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text("Confirm Return"),
+            content: const Text("Are you sure you returned to hostel?"),
+            actions: [
+              TextButton(
+                child: const Text("Cancel"),
+                onPressed: () => Navigator.pop(context, false),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: primaryBlue),
+                child:
+                    const Text("Confirm", style: TextStyle(color: Colors.white)),
+                onPressed: () => Navigator.pop(context, true),
+              )
+            ],
+          ),
+        ) ??
+        false;
+
+    if (confirm == true) {
+      markReturn();
+    }
+  }
+
+  /// MARK RETURN
+  Future<void> markReturn() async {
+    final user = AuthService.currentUser;
+    if (user == null) return;
+
+    final mobile = user['mobile'];
+
+    final q = await FirebaseFirestore.instance
+        .collection("exit_passes")
+        .where("studentMobile", isEqualTo: mobile)
+        .where("status", isEqualTo: "out")
+        .get();
+
+    if (q.docs.isEmpty) return;
+
+    await FirebaseFirestore.instance
+        .collection("exit_passes")
+        .doc(q.docs.first.id)
+        .update({
+      "status": "entered",
+      "entryTime": FieldValue.serverTimestamp() // Matches DB
+    });
+
+    /// SEND RETURN NOTIFICATION
+    await FirebaseFirestore.instance.collection("notifications").add({
+      "title": "Student Returned",
+      "message": "${user['name']} (Room ${user['roomNo']}) returned",
+      "type": "return",
+      "targetRole": "guard",
+      "isRead": false,
+      "timestamp": FieldValue.serverTimestamp(),
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Return recorded")),
+    );
+  }
+
+  /// CHECK IF USER OUT
+  Stream<QuerySnapshot> getUserExit() {
+    final user = AuthService.currentUser;
+
+    return FirebaseFirestore.instance
+        .collection("exit_passes")
+        .where("studentMobile", isEqualTo: user?['mobile'])
+        .where("status", isEqualTo: "out")
+        .snapshots();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: lightGrey,
+      appBar: AppBar(
+        backgroundColor: primaryBlue,
+        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: Colors.white, // White back arrow
+        centerTitle: false, // Left alignment
+        title: const Text("Exit Pass",
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GatePassHistoryScreen(),
+                ),
+              );
+            },
+          )
+        ],
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: ListView(
+          children: [
+            /// CURRENTLY OUT CARD
+            StreamBuilder<QuerySnapshot>(
+              stream: getUserExit(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const SizedBox();
+
+                if (snapshot.data!.docs.isNotEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.all(18),
+                    margin: const EdgeInsets.only(bottom: 20),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade100,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.orange.shade300),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          "You are currently OUT",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: Colors.orange,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: confirmReturn,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: const Text(
+                              "Mark Return",
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return buildExitForm();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// EXIT FORM (Aligned and Fixed)
+  Widget buildExitForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start, // Aligns labels to the left
+      children: [
+        /// TOGGLE
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => isRegular = true),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isRegular ? primaryBlue : Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      "Regular Exit",
+                      style: TextStyle(
+                        color: isRegular ? Colors.white : primaryBlue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => isRegular = false),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: !isRegular ? primaryBlue : Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      "Long Exit",
+                      style: TextStyle(
+                        color: !isRegular ? Colors.white : primaryBlue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 25),
+
+        const Text("Reason",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+
+        const SizedBox(height: 12),
+
+        /// REGULAR EXIT REASONS
+        if (isRegular)
+          Wrap(
+            children: [
+              reasonChip("Going to shop"),
+              reasonChip("Going for walk"),
+              reasonChip("Going to Butibori"),
+            ],
+          ),
+
+        /// LONG EXIT REASONS
+        if (!isRegular)
+          Wrap(
+            children: [
+              reasonChip("Going Home"),
+              reasonChip("Going for Trip"),
+              reasonChip("Custom Reason"),
+            ],
+          ),
+
+        if (selectedReason == "Custom Reason")
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: TextField(
+              controller: customReasonController,
+              decoration: const InputDecoration(
+                hintText: "Enter custom reason",
+                border: InputBorder.none,
+              ),
+            ),
+          ),
+
+        const SizedBox(height: 20),
+
+        /// RETURN DATE FOR LONG EXIT
+        if (!isRegular) ...[
+          const Text("Expected Return Date",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: pickDate,
+            child: Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    selectedDate == null
+                        ? "Select Return Date"
+                        : DateFormat('dd MMM yyyy').format(selectedDate!),
+                  ),
+                  const Icon(Icons.calendar_month, color: Colors.grey),
+                ],
+              ),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 30),
+
+        /// SUBMIT BUTTON (Full width)
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : submitExitPass,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryBlue,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
+            child: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                        color: Colors.white, strokeWidth: 2),
+                  )
+                : const Text(
+                    "Submit Exit",
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
