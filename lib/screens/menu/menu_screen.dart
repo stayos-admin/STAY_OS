@@ -10,338 +10,240 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
-
   final PageController controller = PageController();
-  final primary = const Color(0xff0F2854);
+  final Color primaryDark = const Color(0xff0F2854);
+  final Color accentBlue = const Color(0xff3D63FF);
+  final Color bgLight = const Color(0xffF8FAFC); 
 
   bool isWeekly = false;
 
-  String getTodayKey(){
+  // ── Meal Specific Branding ──
+  final Map<String, Color> mealColors = {
+    "breakfast": const Color(0xffF59E0B), // Morning Orange
+    "lunch": const Color(0xff10B981),     // Noon Green
+    "snacks": const Color(0xff8B5CF6),    // Evening Purple
+    "dinner": const Color(0xff3D63FF),    // Night Blue
+  };
+
+  String getTodayKey() {
     final weekday = DateTime.now().weekday;
-
-    const days = [
-      "monday",
-      "tuesday",
-      "wednesday",
-      "thursday",
-      "friday",
-      "saturday",
-      "sunday"
-    ];
-
-    return days[weekday-1];
+    const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+    return days[weekday - 1];
   }
 
-  /// ADD ITEM
-  Future addItem(String day,String meal) async {
+  /// ── DB OPERATIONS ──
+  Future _updateMenu(String day, String meal, List list) async {
+    await FirebaseFirestore.instance
+        .collection("menu")
+        .doc("weekly")
+        .update({"$day.$meal": list});
+  }
 
+  Future addItem(String day, String meal) async {
     TextEditingController c = TextEditingController();
-
     showDialog(
       context: context,
-      builder: (_){
-        return AlertDialog(
-          title: const Text("Add Item"),
-          content: TextField(controller: c),
-          actions: [
-
-            TextButton(
-              onPressed: () async{
-
-                final val = c.text.trim();
-
-                if(val.isEmpty) return;
-
-                final doc = await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .get();
-
-                final data = doc.data() as Map<String,dynamic>;
-
-                List list = List.from(data[day][meal]);
-
-                list.add(val);
-
-                await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .update({
-                  "$day.$meal":list
-                });
-
-                Navigator.pop(context);
-              },
-              child: const Text("Add"),
-            )
-          ],
-        );
-      }
-    );
-  }
-
-  /// EDIT OR DELETE
-  Future editDelete(String day,String meal,int index,String old) async{
-
-    TextEditingController c = TextEditingController(text: old);
-
-    showDialog(
-      context: context,
-      builder: (_){
-
-        return AlertDialog(
-          title: const Text("Edit Item"),
-          content: TextField(controller: c),
-
-          actions: [
-
-            TextButton(
-              onPressed: () async{
-
-                final doc = await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .get();
-
-                final data = doc.data() as Map<String,dynamic>;
-
-                List list = List.from(data[day][meal]);
-
-                list.removeAt(index);
-
-                await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .update({
-                  "$day.$meal":list
-                });
-
-                Navigator.pop(context);
-              },
-              child: const Text("Delete"),
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Add Food Item"),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: "e.g. Aloo Paratha"),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryDark,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-
-            TextButton(
-              onPressed: () async{
-
-                final newName = c.text.trim();
-
-                if(newName.isEmpty) return;
-
-                final doc = await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .get();
-
-                final data = doc.data() as Map<String,dynamic>;
-
-                List list = List.from(data[day][meal]);
-
-                list[index] = newName;
-
-                await FirebaseFirestore.instance
-                    .collection("menu")
-                    .doc("weekly")
-                    .update({
-                  "$day.$meal":list
-                });
-
-                Navigator.pop(context);
-              },
-              child: const Text("Save"),
-            )
-          ],
-        );
-      }
+            onPressed: () async {
+              final val = c.text.trim();
+              if (val.isEmpty) return;
+              final doc = await FirebaseFirestore.instance.collection("menu").doc("weekly").get();
+              final data = doc.data() as Map<String, dynamic>;
+              List list = List.from(data[day][meal]);
+              list.add(val);
+              await _updateMenu(day, meal, list);
+              if (mounted) Navigator.pop(context);
+            },
+            child: const Text("Add", style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget buildChip(String text,{VoidCallback? onTap}){
+  Future editDelete(String day, String meal, int index, String old) async {
+    TextEditingController c = TextEditingController(text: old);
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text("Edit Item"),
+        content: TextField(controller: c),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final doc = await FirebaseFirestore.instance.collection("menu").doc("weekly").get();
+              final data = doc.data() as Map<String, dynamic>;
+              List list = List.from(data[day][meal]);
+              list.removeAt(index);
+              await _updateMenu(day, meal, list);
+              if (mounted) Navigator.pop(context);
+            },
+            child: const Text("Delete", style: TextStyle(color: Colors.red)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryDark,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              final newName = c.text.trim();
+              if (newName.isEmpty) return;
+              final doc = await FirebaseFirestore.instance.collection("menu").doc("weekly").get();
+              final data = doc.data() as Map<String, dynamic>;
+              List list = List.from(data[day][meal]);
+              list[index] = newName;
+              await _updateMenu(day, meal, list);
+              if (mounted) Navigator.pop(context);
+            },
+            child: const Text("Save", style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
 
+  /// ── UI COMPONENTS ──
+
+  Widget buildFoodChip(String text, {VoidCallback? onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal:14,vertical:8),
-        margin: const EdgeInsets.only(right:8,bottom:10),
-
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        margin: const EdgeInsets.only(right: 10, bottom: 10),
         decoration: BoxDecoration(
-          color: const Color(0xffE6EEF9),
-          borderRadius: BorderRadius.circular(25),
-          border: Border.all(color: const Color(0xff2F5EA8)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: Colors.black.withOpacity(0.08)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))
+          ],
         ),
-
         child: Text(
           text,
-          style: const TextStyle(
-            fontWeight: FontWeight.w500,
-            color: Color(0xff0F2854),
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600, color: primaryDark.withOpacity(0.8), fontSize: 14),
         ),
       ),
     );
   }
 
-  Widget plusButton(VoidCallback onTap){
+  Widget mealCard(String day, String title, String key, List items, bool editable, IconData icon) {
+    Color themeColor = mealColors[key] ?? primaryDark;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        margin: const EdgeInsets.only(right:8,bottom:10),
-
-        decoration: BoxDecoration(
-          color: primary,
-          shape: BoxShape.circle,
-        ),
-
-        child: const Icon(Icons.add,color:Colors.white,size:18),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 15, offset: const Offset(0, 8))
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: themeColor.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: themeColor, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryDark)),
+              const Spacer(),
+              if (editable)
+                IconButton(
+                  onPressed: () => addItem(day, key),
+                  icon: Icon(Icons.add_circle_rounded, color: primaryDark.withOpacity(0.4)),
+                )
+            ],
+          ),
+          const SizedBox(height: 15),
+          Wrap(
+            children: items.asMap().entries.map((e) {
+              return buildFoodChip(e.value, onTap: editable ? () => editDelete(day, key, e.key, e.value) : null);
+            }).toList(),
+          ),
+        ],
       ),
     );
   }
 
-  Widget mealSection(String day,String title,String key,List items,bool editable){
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize:18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-
-        const SizedBox(height:10),
-
-        Wrap(
-          children: [
-
-            ...items.asMap().entries.map((e){
-
-              final i = e.key;
-              final item = e.value;
-
-              return buildChip(
-                item,
-                onTap: editable
-                    ? (){
-                        editDelete(day,key,i,item);
-                      }
-                    : null,
-              );
-            }),
-
-            if(editable)
-              plusButton((){
-                addItem(day,key);
-              })
-          ],
-        ),
-
-        const SizedBox(height:20),
-      ],
-    );
-  }
-
-  Widget todayMenu(){
-
+  Widget todayMenu() {
     final role = AuthService.currentRole;
     final editable = role == "mess_coordinator";
+    final today = getTodayKey();
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection("menu")
-          .doc("weekly")
-          .snapshots(),
-
-      builder: (context,snapshot){
-
-        if(!snapshot.hasData){
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final data = snapshot.data!.data() as Map<String,dynamic>;
-
-        final today = getTodayKey();
-
+      stream: FirebaseFirestore.instance.collection("menu").doc("weekly").snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: Color(0xff0F2854)));
+        final data = snapshot.data!.data() as Map<String, dynamic>;
         final dayData = data[today];
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
-
-            Text(
-              today.toUpperCase(),
-              style: const TextStyle(
-                fontSize:22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height:20),
-
-            mealSection(today,"Breakfast","breakfast",dayData["breakfast"],editable),
-            mealSection(today,"Lunch","lunch",dayData["lunch"],editable),
-            mealSection(today,"Evening Snacks","snacks",dayData["snacks"],editable),
-            mealSection(today,"Dinner","dinner",dayData["dinner"],editable),
+            Text(today.toUpperCase(), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: accentBlue, letterSpacing: 1.5)),
+            Text("Today's Menu", style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: primaryDark)),
+            const SizedBox(height: 25),
+            mealCard(today, "Breakfast", "breakfast", dayData["breakfast"], editable, Icons.coffee_rounded),
+            mealCard(today, "Lunch", "lunch", dayData["lunch"], editable, Icons.wb_sunny_rounded),
+            mealCard(today, "Evening Snacks", "snacks", dayData["snacks"], editable, Icons.bakery_dining_rounded),
+            mealCard(today, "Dinner", "dinner", dayData["dinner"], editable, Icons.nights_stay_rounded),
           ],
         );
       },
     );
   }
 
-  Widget weeklyMenu(){
-
+  Widget weeklyMenu() {
     final role = AuthService.currentRole;
     final editable = role == "mess_coordinator";
 
     return StreamBuilder<DocumentSnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection("menu")
-          .doc("weekly")
-          .snapshots(),
-
-      builder: (context,snapshot){
-
-        if(!snapshot.hasData){
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        final data = snapshot.data!.data() as Map<String,dynamic>;
+      stream: FirebaseFirestore.instance.collection("menu").doc("weekly").snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: Color(0xff0F2854)));
+        final data = snapshot.data!.data() as Map<String, dynamic>;
+        final List<String> weekOrder = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
         return ListView(
-          padding: const EdgeInsets.all(16),
-
-          children: data.keys.map((day){
-
+          padding: const EdgeInsets.all(20),
+          children: weekOrder.map((day) {
             final dayData = data[day];
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-
-                Text(
-                  day.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize:20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height:10),
-
-                mealSection(day,"Breakfast","breakfast",dayData["breakfast"],editable),
-                mealSection(day,"Lunch","lunch",dayData["lunch"],editable),
-                mealSection(day,"Snacks","snacks",dayData["snacks"],editable),
-                mealSection(day,"Dinner","dinner",dayData["dinner"],editable),
-
-                const Divider(),
-                const SizedBox(height:10),
-              ],
+            return Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(day.toUpperCase(), style: TextStyle(fontWeight: FontWeight.bold, color: primaryDark, fontSize: 18)),
+                children: [
+                  mealCard(day, "Breakfast", "breakfast", dayData["breakfast"], editable, Icons.coffee_rounded),
+                  mealCard(day, "Lunch", "lunch", dayData["lunch"], editable, Icons.wb_sunny_rounded),
+                  mealCard(day, "Snacks", "snacks", dayData["snacks"], editable, Icons.bakery_dining_rounded),
+                  mealCard(day, "Dinner", "dinner", dayData["dinner"], editable, Icons.nights_stay_rounded),
+                ],
+              ),
             );
-
           }).toList(),
         );
       },
@@ -349,98 +251,62 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   @override
-  Widget build(BuildContext context){
-
-    final role = AuthService.currentRole;
-    final isCoordinator = role == "mess_coordinator";
-
+  Widget build(BuildContext context) {
     return Scaffold(
-
-      backgroundColor: const Color(0xffEDEDED),
-
+      backgroundColor: bgLight,
+      
       body: Column(
         children: [
-
-          const SizedBox(height:10),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-
-              GestureDetector(
-                onTap: (){
-                  controller.animateToPage(
-                    0,
-                    duration: const Duration(milliseconds:300),
-                    curve: Curves.ease,
-                  );
-                },
-
-                child: Text(
-                  "Today's Menu",
-                  style: TextStyle(
-                    fontSize:18,
-                    fontWeight: FontWeight.bold,
-                    color: isWeekly
-                        ? Colors.grey
-                        : const Color(0xff0F2854),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width:30),
-
-              GestureDetector(
-                onTap: (){
-                  controller.animateToPage(
-                    1,
-                    duration: const Duration(milliseconds:300),
-                    curve: Curves.ease,
-                  );
-                },
-
-                child: Text(
-                  "Weekly Menu",
-                  style: TextStyle(
-                    fontSize:18,
-                    fontWeight: FontWeight.bold,
-                    color: isWeekly
-                        ? const Color(0xff0F2854)
-                        : Colors.grey,
-                  ),
-                ),
-              ),
-            ],
+          const SizedBox(height: 15),
+          // ── PREMIUM TOGGLE SWITCH ──
+          Container(
+            height: 50,
+            margin: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Row(
+              children: [
+                _buildTabButton("Today", !isWeekly, 0),
+                _buildTabButton("Weekly", isWeekly, 1),
+              ],
+            ),
           ),
-
-          const SizedBox(height:10),
-
           Expanded(
             child: PageView(
               controller: controller,
-
-              onPageChanged: (i){
-                setState(() {
-                  isWeekly = i==1;
-                });
-              },
-
-              children: [
-                todayMenu(),
-                weeklyMenu(),
-              ],
+              onPageChanged: (i) => setState(() => isWeekly = i == 1),
+              children: [todayMenu(), weeklyMenu()],
             ),
           )
         ],
       ),
+    );
+  }
 
-      floatingActionButton: isCoordinator
-          ? FloatingActionButton(
-              backgroundColor: primary,
-              onPressed: (){},
-              child: const Icon(Icons.edit),
-            )
-          : null,
+  Widget _buildTabButton(String label, bool isActive, int index) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => controller.animateToPage(index, duration: const Duration(milliseconds: 300), curve: Curves.ease),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.all(4),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isActive ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: isActive ? [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5)] : [],
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: isActive ? primaryDark : Colors.grey,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,0 +1,479 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:intl/intl.dart'; // Add this to your pubspec.yaml
+import 'package:onesignal_flutter/onesignal_flutter.dart';
+
+// Your existing service/screen imports
+import '../../services/auth_service.dart';
+import '../home/home_screen.dart';
+import '../warden/warden_dashboard_screen.dart';
+import '../mess_coordinator/mess_coordinator_dashboard_screen.dart';
+import '../accountant/accountant_dashboard_screen.dart';
+import '../warden/warden_exit_manager_screen.dart';
+import '../auth/login_screen.dart';
+import '../students/students_screen.dart';
+import '../pyqs/select_branch_screen.dart';
+import '../pyqs/pyq_approval_screen.dart';
+import '../exit/exit_pass_screen.dart';
+import '../washing/washing_screen.dart';
+import '../contacts/contacts_screen.dart';
+import '../complaints/complaints_screen.dart';
+import '../poll/poll_screen.dart';
+import '../payments/payment_screen.dart';
+import '../menu/menu_screen.dart';
+import '../emergency/emergency_screen.dart';
+import '../profile/profile_screen.dart';
+import '../pyqs/add_subject_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int currentIndex = 0;
+  DateTime selectedDate = DateTime.now();
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = MediaQuery.of(context).size.width;
+    final bool isDesktop = width > 900;
+
+    return Scaffold(
+      backgroundColor: const Color(0xffF8FAFC), // Modern off-white background
+      drawer: const CustomDrawer(),
+      appBar: AppBar(
+        backgroundColor: const Color(0xff0F2854),
+        elevation: 0,
+        centerTitle: isDesktop,
+        title: const Text(
+          "StayOS",
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            letterSpacing: 1.1,
+          ),
+        ),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.notes_rounded, color: Colors.white),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: IndexedStack(
+            index: currentIndex,
+            children: [
+              _homeBody(context),
+              const PollScreen(),
+              const MenuScreen(),
+              const SelectBranchScreen(),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: isDesktop
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: currentIndex,
+                selectedItemColor: const Color(0xff0F2854),
+                unselectedItemColor: Colors.grey.shade400,
+                showUnselectedLabels: true,
+                selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                type: BottomNavigationBarType.fixed,
+                onTap: (i) => setState(() => currentIndex = i),
+                items: const [
+                  BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: "Home"),
+                  BottomNavigationBarItem(icon: Icon(Icons.poll_rounded), label: "Poll"),
+                  BottomNavigationBarItem(icon: Icon(Icons.fastfood_rounded), label: "Menu"),
+                  BottomNavigationBarItem(icon: Icon(Icons.auto_stories_rounded), label: "PYQs"),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _homeBody(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    int crossAxisCount = 2;
+    if (screenWidth > 1100) {
+      crossAxisCount = 4;
+    } else if (screenWidth > 700) {
+      crossAxisCount = 3;
+    }
+
+    return CustomScrollView(
+      slivers: [
+        // ── PRO CALENDAR SECTION ──
+        SliverToBoxAdapter(
+          child: Container(
+            color: const Color(0xff0F2854),
+            padding: const EdgeInsets.only(bottom: 25, left: 20, right: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Today's Schedule",
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const SizedBox(height: 15),
+                SizedBox(
+                  height: 85,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: 7,
+                    itemBuilder: (context, index) {
+                      DateTime date = DateTime.now().add(Duration(days: index - 3));
+                      bool isSelected = date.day == selectedDate.day && date.month == selectedDate.month;
+                      bool isToday = date.day == DateTime.now().day;
+
+                      return GestureDetector(
+                        onTap: () => setState(() => selectedDate = date),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          width: 60,
+                          margin: const EdgeInsets.only(right: 12),
+                          decoration: BoxDecoration(
+                            color: isSelected ? const Color(0xff3D63FF) : Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(15),
+                            border: isToday && !isSelected 
+                                ? Border.all(color: Colors.white54) 
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                DateFormat('E').format(date),
+                                style: TextStyle(
+                                  color: isSelected ? Colors.white : Colors.white54,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                date.day.toString(),
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // ── SECTION TITLE ──
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 20),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Hostel Services",
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xff1E293B),
+                  ),
+                ),
+                Text(
+                  "View All",
+                  style: TextStyle(color: Colors.blue.shade700, fontWeight: FontWeight.w600),
+                )
+              ],
+            ),
+          ),
+        ),
+
+        // ── UPDATED SERVICE GRID ──
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: screenWidth > 900 ? 1.4 : 1.05,
+            ),
+            delegate: SliverChildListDelegate([
+              _buildServiceCard(
+                context,
+                icon: Icons.people_alt_rounded,
+                title: "Students",
+                desc: "Directory",
+                color: const Color(0xff6366F1),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentsScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.account_balance_wallet_rounded,
+                title: "Payments",
+                desc: "Fees & Dues",
+                color: const Color(0xff10B981),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PaymentScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.sensor_door_rounded,
+                title: "Exit Pass",
+                desc: "Requests",
+                color: const Color(0xffF59E0B),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExitPassScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.quick_contacts_dialer_rounded,
+                title: "Contacts",
+                desc: "Helpline",
+                color: const Color(0xff8B5CF6),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ContactsScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.local_laundry_service_rounded,
+                title: "Washing",
+                desc: "Slot Booking",
+                color: const Color(0xff06B6D4),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => WashingScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.sports_tennis_rounded,
+                title: "Sports",
+                desc: "Grounds",
+                color: const Color(0xffEC4899),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.assignment_late_rounded,
+                title: "Complaint",
+                desc: "Support",
+                color: const Color(0xff64748B),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ComplaintsScreen())),
+              ),
+              _buildEmergencyCard(
+                context,
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+              ),
+            ]),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 40)),
+      ],
+    );
+  }
+
+  Widget _buildServiceCard(BuildContext context,
+      {required IconData icon, required String title, required String desc, Color? color, VoidCallback? onTap}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          )
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: (color ?? const Color(0xff0F2854)).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color ?? const Color(0xff0F2854), size: 26),
+                ),
+                const Spacer(),
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xff1E293B)),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  desc,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmergencyCard(BuildContext context, {required VoidCallback onTap}) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xffEF4444), Color(0xffB91C1C)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xffEF4444).withOpacity(0.3),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
+          )
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.emergency_rounded, color: Colors.white, size: 28),
+                const Spacer(),
+                const Text(
+                  "Emergency",
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "SOS Help",
+                  style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.8)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CustomDrawer extends StatelessWidget {
+  const CustomDrawer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = AuthService.currentUser;
+    final name = user?['name'] ?? "User";
+    final mobile = user?['mobile'] ?? "";
+    final room = user?['room'] ?? "";
+
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: Column(
+        children: [
+          Container(
+            height: 240,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              color: Color(0xff0F2854),
+              borderRadius: BorderRadius.only(bottomRight: Radius.circular(50)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const CircleAvatar(
+                  radius: 45,
+                  backgroundColor: Colors.white24,
+                  child: CircleAvatar(
+                    radius: 42,
+                    backgroundColor: Colors.white,
+                    child: Icon(Icons.person_rounded, size: 48, color: Color(0xff0F2854)),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  name,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                const SizedBox(height: 5),
+                Text("$mobile • Room $room", style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _drawerItem(Icons.person_outline_rounded, "My Profile", () {
+            Navigator.pop(context);
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+          }),
+          if (AuthService.currentRole == "pyqHandler") ...[
+            _drawerItem(Icons.verified_user_outlined, "PYQ Approvals", () {
+              Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const PyqApprovalScreen()));
+            }),
+            _drawerItem(Icons.add_circle_outline_rounded, "Add Subject", () {
+              Navigator.pop(context);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AddSubjectScreen()));
+            }),
+          ],
+          _drawerItem(Icons.info_outline_rounded, "About StayOS", () {}),
+          const Spacer(),
+          const Divider(indent: 20, endIndent: 20),
+          _drawerItem(Icons.logout_rounded, "Logout", () async {
+            await AuthService.logout();
+            if (context.mounted) {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            }
+          }, color: Colors.redAccent),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _drawerItem(IconData icon, String title, VoidCallback onTap, {Color? color}) {
+    return ListTile(
+      leading: Icon(icon, color: color ?? const Color(0xff0F2854)),
+      title: Text(title, style: TextStyle(color: color ?? Colors.black87, fontWeight: FontWeight.w500)),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+    );
+  }
+}

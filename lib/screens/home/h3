@@ -1,0 +1,883 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:intl/intl.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
+
+import '../../services/auth_service.dart';
+import '../home/home_screen.dart';
+import '../sports/sports_screen.dart';
+import '../warden/warden_dashboard_screen.dart';
+import '../mess_coordinator/mess_coordinator_dashboard_screen.dart';
+import '../accountant/accountant_dashboard_screen.dart';
+import '../warden/warden_exit_manager_screen.dart';
+import '../auth/login_screen.dart';
+import '../students/students_screen.dart';
+import '../pyqs/select_branch_screen.dart';
+import '../pyqs/pyq_approval_screen.dart';
+import '../exit/exit_pass_screen.dart';
+import '../washing/washing_screen.dart';
+import '../contacts/contacts_screen.dart';
+import '../complaints/complaints_screen.dart';
+import '../poll/poll_screen.dart';
+import '../payments/payment_screen.dart';
+import '../menu/menu_screen.dart';
+import '../emergency/emergency_screen.dart';
+import '../profile/profile_screen.dart';
+import '../pyqs/add_subject_screen.dart';
+
+// ─── Mock active-status model ──────────────────────────────────────────────
+// Replace with your real data source / provider.
+class ActiveStatus {
+  final String? exitPassType;   // "regular" | "long" | null
+  final String? exitPassReturn; // e.g. "Today, 6:00 PM"
+  final int openComplaints;
+  final int pendingPayments;
+
+  const ActiveStatus({
+    this.exitPassType,
+    this.exitPassReturn,
+    this.openComplaints = 0,
+    this.pendingPayments = 0,
+  });
+}
+
+// ─── TODO: swap with real fetch ────────────────────────────────────────────
+ActiveStatus _mockStatus() {
+  return const ActiveStatus(
+    exitPassType: "regular",     // set null to hide the strip card
+    exitPassReturn: "Today, 8:00 PM",
+    openComplaints: 2,
+    pendingPayments: 0,
+  );
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int currentIndex = 0;
+  DateTime selectedDate = DateTime.now();
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = MediaQuery.of(context).size.width;
+    final bool isDesktop = width > 900;
+
+    return Scaffold(
+      backgroundColor: const Color(0xffF1F5F9),
+      drawer: const CustomDrawer(),
+      appBar: AppBar(
+        backgroundColor: const Color(0xff0F2854),
+        elevation: 0,
+        centerTitle: isDesktop,
+        title: const Text(
+          "StayOS",
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            letterSpacing: 1.1,
+          ),
+        ),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.notes_rounded, color: Colors.white),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: IndexedStack(
+            index: currentIndex,
+            children: [
+              _homeBody(context),
+              const PollScreen(),
+              const MenuScreen(),
+              const SelectBranchScreen(),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: isDesktop
+          ? null
+          : Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.07), blurRadius: 12)
+                ],
+              ),
+              child: BottomNavigationBar(
+                currentIndex: currentIndex,
+                selectedItemColor: const Color(0xff0F2854),
+                unselectedItemColor: Colors.grey.shade400,
+                showUnselectedLabels: true,
+                selectedLabelStyle:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.white,
+                elevation: 0,
+                onTap: (i) => setState(() => currentIndex = i),
+                items: const [
+                  BottomNavigationBarItem(
+                      icon: Icon(Icons.grid_view_rounded), label: "Home"),
+                  BottomNavigationBarItem(
+                      icon: Icon(Icons.poll_rounded), label: "Poll"),
+                  BottomNavigationBarItem(
+                      icon: Icon(Icons.fastfood_rounded), label: "Menu"),
+                  BottomNavigationBarItem(
+                      icon: Icon(Icons.auto_stories_rounded), label: "PYQs"),
+                ],
+              ),
+            ),
+    );
+  }
+
+  // ─── Home body ────────────────────────────────────────────────────────────
+  Widget _homeBody(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final ActiveStatus status = _mockStatus();
+
+    int crossAxisCount = 2;
+    if (screenWidth > 1100) {
+      crossAxisCount = 4;
+    } else if (screenWidth > 700) {
+      crossAxisCount = 3;
+    }
+
+    return CustomScrollView(
+      slivers: [
+        // ── CALENDAR ──────────────────────────────────────────────────────
+        SliverToBoxAdapter(child: _buildCalendar()),
+
+        // ── ACTIVE STATUS STRIP (only when relevant) ──────────────────────
+        if (_hasActiveStatus(status))
+          SliverToBoxAdapter(
+            child: _buildActiveStatusStrip(context, status),
+          ),
+
+        // ── SECTION HEADER ────────────────────────────────────────────────
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(22, 28, 22, 16),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Hostel Services",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xff0F172A),
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                Text(
+                  "View All",
+                  style: TextStyle(
+                      color: Colors.blue.shade700,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // ── SERVICE GRID ──────────────────────────────────────────────────
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              childAspectRatio: screenWidth > 900 ? 1.35 : 1.0,
+            ),
+            delegate: SliverChildListDelegate([
+              _buildServiceCard(
+                context,
+                icon: Icons.people_alt_rounded,
+                title: "Students",
+                desc: "Directory",
+                iconColor: const Color(0xff6366F1),
+                bgColor: const Color(0xffEEF2FF),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const StudentsScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.account_balance_wallet_rounded,
+                title: "Payments",
+                desc: "Fees & Dues",
+                iconColor: const Color(0xff059669),
+                bgColor: const Color(0xffD1FAE5),
+                badge: status.pendingPayments > 0
+                    ? '${status.pendingPayments}'
+                    : null,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const PaymentScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.sensor_door_rounded,
+                title: "Exit Pass",
+                desc: status.exitPassType == "regular"
+                    ? "Regular Out"
+                    : status.exitPassType == "long"
+                        ? "Long Leave"
+                        : "Requests",
+                iconColor: const Color(0xffD97706),
+                bgColor: const Color(0xffFEF3C7),
+                statusDot: status.exitPassType != null
+                    ? (status.exitPassType == "long"
+                        ? const Color(0xffEF4444)
+                        : const Color(0xff10B981))
+                    : null,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ExitPassScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.support_agent_rounded,
+                title: "Contacts",
+                desc: "Helpline",
+                iconColor: const Color(0xff7C3AED),
+                bgColor: const Color(0xffEDE9FE),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => ContactsScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.local_laundry_service_rounded,
+                title: "Washing",
+                desc: "Slot Booking",
+                iconColor: const Color(0xff0891B2),
+                bgColor: const Color(0xffCFFAFE),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => WashingScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.sports_basketball_rounded,
+                title: "Sports",
+                desc: "Grounds",
+                iconColor: const Color(0xffDB2777),
+                bgColor: const Color(0xffFCE7F3),
+                onTap: () => Navigator.push(context,
+    MaterialPageRoute(builder: (_) => const SportsScreen())),
+              ),
+              _buildServiceCard(
+                context,
+                icon: Icons.report_problem_rounded,
+                title: "Complaint",
+                desc: "Support",
+                iconColor: const Color(0xff475569),
+                bgColor: const Color(0xffF1F5F9),
+                badge: status.openComplaints > 0
+                    ? '${status.openComplaints}'
+                    : null,
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const ComplaintsScreen())),
+              ),
+              _buildEmergencyCard(
+                context,
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+              ),
+            ]),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 40)),
+      ],
+    );
+  }
+
+  // ─── Calendar widget ──────────────────────────────────────────────────────
+  Widget _buildCalendar() {
+    return Container(
+      color: const Color(0xff0F2854),
+      padding: const EdgeInsets.only(bottom: 28, left: 20, right: 20, top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            DateFormat('MMMM yyyy').format(selectedDate),
+            style: const TextStyle(
+                color: Colors.white70, fontSize: 13, letterSpacing: 0.5),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 82,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: 7,
+              itemBuilder: (context, index) {
+                DateTime date =
+                    DateTime.now().add(Duration(days: index - 3));
+                bool isSelected = date.day == selectedDate.day &&
+                    date.month == selectedDate.month;
+                bool isToday = date.day == DateTime.now().day &&
+                    date.month == DateTime.now().month;
+
+                return GestureDetector(
+                  onTap: () => setState(() => selectedDate = date),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    width: 58,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xff3D63FF)
+                          : Colors.white.withOpacity(0.09),
+                      borderRadius: BorderRadius.circular(16),
+                      border: isToday && !isSelected
+                          ? Border.all(color: Colors.white38, width: 1.5)
+                          : null,
+                      boxShadow: isSelected
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xff3D63FF).withOpacity(0.4),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              )
+                            ]
+                          : [],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          DateFormat('E').format(date),
+                          style: TextStyle(
+                            color:
+                                isSelected ? Colors.white70 : Colors.white38,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          date.day.toString(),
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: isSelected || isToday
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Active status strip ──────────────────────────────────────────────────
+  bool _hasActiveStatus(ActiveStatus s) =>
+      s.exitPassType != null || s.openComplaints > 0 || s.pendingPayments > 0;
+
+  Widget _buildActiveStatusStrip(BuildContext context, ActiveStatus status) {
+    return Container(
+      color: const Color(0xff0F2854),
+      child: Container(
+        margin: const EdgeInsets.only(top: 0),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+        decoration: const BoxDecoration(
+          color: Color(0xffF1F5F9),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(28),
+            topRight: Radius.circular(28),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Active Right Now",
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: Color(0xff64748B),
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  if (status.exitPassType != null)
+                    _statusChip(
+                      icon: Icons.sensor_door_rounded,
+                      label: status.exitPassType == "long"
+                          ? "Long Leave"
+                          : "Regular Exit",
+                      sublabel: status.exitPassReturn != null
+                          ? "Returns ${status.exitPassReturn}"
+                          : null,
+                      color: status.exitPassType == "long"
+                          ? const Color(0xffEF4444)
+                          : const Color(0xff10B981),
+                      bgColor: status.exitPassType == "long"
+                          ? const Color(0xffFEF2F2)
+                          : const Color(0xffF0FDF4),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ExitPassScreen())),
+                    ),
+                  if (status.exitPassType != null &&
+                      status.openComplaints > 0)
+                    const SizedBox(width: 10),
+                  if (status.openComplaints > 0)
+                    _statusChip(
+                      icon: Icons.report_problem_rounded,
+                      label: "${status.openComplaints} Open",
+                      sublabel: "Complaints",
+                      color: const Color(0xffF59E0B),
+                      bgColor: const Color(0xffFFFBEB),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ComplaintsScreen())),
+                    ),
+                  if (status.pendingPayments > 0)
+                    _statusChip(
+                      icon: Icons.account_balance_wallet_rounded,
+                      label: "${status.pendingPayments} Due",
+                      sublabel: "Payments",
+                      color: const Color(0xff6366F1),
+                      bgColor: const Color(0xffEEF2FF),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const PaymentScreen())),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _statusChip({
+    required IconData icon,
+    required String label,
+    String? sublabel,
+    required Color color,
+    required Color bgColor,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withOpacity(0.25), width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: color, size: 16),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+                if (sublabel != null)
+                  Text(
+                    sublabel,
+                    style: TextStyle(
+                      color: color.withOpacity(0.7),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_right_rounded, color: color.withOpacity(0.5), size: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Service card ─────────────────────────────────────────────────────────
+  Widget _buildServiceCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String desc,
+    required Color iconColor,
+    required Color bgColor,
+    String? badge,
+    Color? statusDot,
+    VoidCallback? onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          splashColor: iconColor.withOpacity(0.08),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Icon row with optional badge / status dot
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, color: iconColor, size: 24),
+                    ),
+                    if (badge != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: iconColor,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          badge,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      )
+                    else if (statusDot != null)
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: statusDot,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            "Active",
+                            style: TextStyle(
+                              color: statusDot,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: Color(0xff0F172A),
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  desc,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Emergency card ───────────────────────────────────────────────────────
+  Widget _buildEmergencyCard(BuildContext context,
+      {required VoidCallback onTap}) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xffEF4444), Color(0xffB91C1C)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xffEF4444).withOpacity(0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          )
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          splashColor: Colors.white12,
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(Icons.emergency_rounded,
+                          color: Colors.white, size: 24),
+                    ),
+                    // Pulsing dot
+                    _PulsingDot(),
+                  ],
+                ),
+                const Spacer(),
+                const Text(
+                  "Emergency",
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: Colors.white,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  "SOS Help",
+                  style: TextStyle(
+                      fontSize: 12, color: Colors.white.withOpacity(0.75)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Pulsing red dot for Emergency card ──────────────────────────────────────
+class _PulsingDot extends StatefulWidget {
+  @override
+  State<_PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<_PulsingDot>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 900))
+      ..repeat(reverse: true);
+    _anim = Tween(begin: 0.4, end: 1.0).animate(
+        CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _anim,
+      child: Container(
+        width: 10,
+        height: 10,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Custom Drawer ────────────────────────────────────────────────────────────
+class CustomDrawer extends StatelessWidget {
+  const CustomDrawer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = AuthService.currentUser;
+    final name = user?['name'] ?? "User";
+    final mobile = user?['mobile'] ?? "";
+    final room = user?['room'] ?? "";
+
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: Column(
+        children: [
+          Container(
+            height: 240,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              color: Color(0xff0F2854),
+              borderRadius:
+                  BorderRadius.only(bottomRight: Radius.circular(50)),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const CircleAvatar(
+                  radius: 45,
+                  backgroundColor: Colors.white24,
+                  child: CircleAvatar(
+                    radius: 42,
+                    backgroundColor: Colors.white,
+                    child: Icon(Icons.person_rounded,
+                        size: 48, color: Color(0xff0F2854)),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  name,
+                  style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white),
+                ),
+                const SizedBox(height: 5),
+                Text("$mobile • Room $room",
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 13)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _drawerItem(Icons.person_outline_rounded, "My Profile", () {
+            Navigator.pop(context);
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()));
+          }),
+          if (AuthService.currentRole == "pyqHandler") ...[
+            _drawerItem(Icons.verified_user_outlined, "PYQ Approvals", () {
+              Navigator.pop(context);
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PyqApprovalScreen()));
+            }),
+            _drawerItem(Icons.add_circle_outline_rounded, "Add Subject", () {
+              Navigator.pop(context);
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const AddSubjectScreen()));
+            }),
+          ],
+          _drawerItem(Icons.info_outline_rounded, "About StayOS", () {}),
+          const Spacer(),
+          const Divider(indent: 20, endIndent: 20),
+          _drawerItem(Icons.logout_rounded, "Logout", () async {
+            await AuthService.logout();
+            if (context.mounted) {
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            }
+          }, color: Colors.redAccent),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  Widget _drawerItem(IconData icon, String title, VoidCallback onTap,
+      {Color? color}) {
+    return ListTile(
+      leading: Icon(icon, color: color ?? const Color(0xff0F2854)),
+      title: Text(title,
+          style: TextStyle(
+              color: color ?? Colors.black87,
+              fontWeight: FontWeight.w500)),
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 25),
+    );
+  }
+}

@@ -5,9 +5,11 @@ import '../contacts/contacts_screen.dart';
 import '../exit/exit_pass_screen.dart';
 import '../auth/login_screen.dart';
 import 'accountant_dashboard_payment_screen.dart';
+import 'accountant_approval_screen.dart'; // Added for Approval Screen navigation
 import '../warden/admin_poll_screen.dart';
 import '../emergency/emergency_admin_screen.dart';
 import '../warden/warden_exit_manager_screen.dart';
+import '../warden/admin_poll_screen.dart';
 
 class AccountantDashboardScreen extends StatelessWidget {
   const AccountantDashboardScreen({super.key});
@@ -80,9 +82,24 @@ class AccountantDashboardScreen extends StatelessWidget {
                       );
                     },
                   ),
+
+                  // ─── STUDENT APPROVAL CARD (NEWLY ADDED) ───
+                  _DashboardCard(
+                    icon: Icons.how_to_reg_rounded,
+                    title: "Approval",
+                    subtitle: "Verify Entry",
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AccountantApprovalScreen(),
+                        ),
+                      );
+                    },
+                  ),
                   
                   _DashboardCard(
-                    icon: Icons.contacts,
+                    icon: Icons.account_balance_wallet,
                     title: "Payments",
                     subtitle: "Approve",
                     onTap: () {
@@ -128,7 +145,8 @@ class AccountantDashboardScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const PollScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const PollScreen()),
                       );
                     },
                   ),
