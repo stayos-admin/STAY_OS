@@ -99,11 +99,16 @@ class AuthService {
   }
 
   /// ROLE HELPERS
-  static bool isAdminOrWarden() {
-    final role = currentRole;
-    return role == 'admin' || role == 'warden' || role == 'guard';
+ 
+  static bool isWarden() {
+    return currentRole == 'warden';
   }
-
+  static bool isGuard() {
+    return currentRole == 'guard';
+  }
+  static bool isAccountant() {
+    return currentRole == 'accountant';
+  }
   static bool isStudent() {
     return currentRole == 'student';
   }

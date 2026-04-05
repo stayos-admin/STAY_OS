@@ -10,7 +10,6 @@ class AccountantApprovalScreen extends StatefulWidget {
 
 class _AccountantApprovalScreenState extends State<AccountantApprovalScreen> {
   static const Color primaryDark = Color(0xff0F2854);
-  static const Color accentBlue = Color(0xff3D63FF);
 
   // ── APPROVE LOGIC ──
   Future<void> _approveUser(DocumentSnapshot userDoc) async {

@@ -1,42 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
-// Add this import for kIsWeb
 import 'package:flutter/foundation.dart' show kIsWeb; 
+import 'package:flutter_dotenv/flutter_dotenv.dart'; // 👈 Essential for secrets
+import 'package:onesignal_flutter/onesignal_flutter.dart';
 
 import 'screens/auth/auth_gate.dart';
 import 'firebase_options.dart';
 import 'services/notification_service.dart';
-import 'providers/poll_provider.dart';
-import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'services/auth_service.dart';
+import 'providers/poll_provider.dart';
 
 void main() async {
+  // 1. Core initialization
   WidgetsFlutterBinding.ensureInitialized();
   
-  // 1. Initialize Firebase
+  // 2. Load secrets first! 
+  // This ensures OneSignal and Firebase have access to keys immediately.
+  await dotenv.load(fileName: ".env");
+
+  // 3. Initialize Firebase
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
   
+  // 4. Load User Session for StayOS
   await AuthService.loadUser();
 
-  // 2. Initialize OneSignal ONLY if NOT on Web
+  // 5. Initialize OneSignal (Mobile Only)
   if (!kIsWeb) {
     try {
+      // NotificationService should handle OneSignal.Debug.setLogLevel 
+      // and OneSignal.initialize(dotenv.env['ONESIGNAL_APP_ID'])
       await NotificationService.initialize();
       
-      // This triggers the native "Allow Notifications" popup
+      // Opt-in to notifications (triggers the native popup)
       await OneSignal.Notifications.requestPermission(true);
 
-      // Debug: Print the OneSignal ID to verify connection
+      // Verify the device is registered in OneSignal dashboard
       final id = await OneSignal.User.getOnesignalId();
-      print("✅ OneSignal User ID: $id");
+      debugPrint("✅ OneSignal User ID: $id"); 
     } catch (e) {
-      print("❌ OneSignal Initialization Error: $e");
+      debugPrint("❌ OneSignal Initialization Error: $e");
     }
   } else {
-    print("🌐 Running on Web: OneSignal skipped (Mobile only).");
+    debugPrint("🌐 Running on Web: OneSignal skipped (Mobile only).");
   }
 
   runApp(const StayOSApp());
@@ -47,12 +55,18 @@ class StayOSApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => PollProvider(),
-      child: const MaterialApp(
+    return MultiProvider( // Changed to MultiProvider in case you add more later
+      providers: [
+        ChangeNotifierProvider(create: (_) => PollProvider()),
+      ],
+      child: MaterialApp(
+        title: 'StayOS',
         debugShowCheckedModeBanner: false,
-        themeMode: ThemeMode.light,
-        home: AuthGate(),
+        theme: ThemeData(
+          useMaterial3: true,
+          primarySwatch: Colors.blue,
+        ),
+        home: const AuthGate(),
       ),
     );
   }

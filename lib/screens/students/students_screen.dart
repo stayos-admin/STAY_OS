@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/auth_service.dart';
+import '../../services/export_service.dart'; // Ensure this service file is created
 import 'student_details_screen.dart';
 
 class StudentsScreen extends StatefulWidget {
@@ -35,6 +36,37 @@ class _StudentsScreenState extends State<StudentsScreen> {
           "Students",
           style: TextStyle(color: Colors.white),
         ),
+        actions: [
+          // 🛡️ PDF Export Buttons (Only for Accountant or Warden)
+          if (AuthService.isAccountant() || AuthService.isWarden()) ...[
+            // Button for Student List (Full Details)
+            StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('approved_users')
+                  .where('role', isEqualTo: 'student')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const SizedBox();
+                return IconButton(
+                  icon: const Icon(Icons.picture_as_pdf, color: Colors.white),
+                  tooltip: "Export Students",
+                  onPressed: () {
+                    ExportService.generateStudentPdf(snapshot.data!.docs);
+                  },
+                );
+              },
+            ),
+            // Button for Staff Credentials (All except students)
+            IconButton(
+              icon: const Icon(Icons.badge_outlined, color: Colors.white),
+              tooltip: "Export Staff",
+              onPressed: () {
+                ExportService.generateStaffPdf();
+              },
+            ),
+          ],
+          const SizedBox(width: 8),
+        ],
       ),
 
       body: Padding(
@@ -189,7 +221,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                             // 👥 STUDENTS
                             ...students.map((s) {
                               return GestureDetector(
-                                onTap: AuthService.isAdminOrWarden()
+                                onTap: AuthService.isWarden() || AuthService.isAccountant()
                                     ? () {
                                         Navigator.push(
                                           context,

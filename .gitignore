@@ -18,10 +18,9 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# VS Code related
+.vscode/
+.history/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -32,6 +31,21 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+
+# --- 🔒 SECRETS & ENVIRONMENT (ADD THIS) ---
+# This hides your OneSignal API Keys and Firebase secrets
+.env
+*.env
+.env.*
+upload-keystore.jks
+upload-keystore.p12
+key.properties
+
+# --- 🏗️ CUSTOM BUILD PATHS ---
+# Since you move your build dir to "../../build", 
+# this ensures local copies don't get tracked.
+build/
+bin/
 
 # Symbolication related
 app.*.symbols
